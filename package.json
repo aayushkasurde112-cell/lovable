@@ -1,0 +1,19 @@
+{
+  "name": "lovable",
+  "private": true,
+  "packageManager": "bun@1.4.5",
+  "workspaces": [
+    "backend",
+    "agent_runner/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "turbo run typecheck",
+    "db:generate": "turbo run db:generate --filter=@workspace/database",
+    "db:migrate": "turbo run db:migrate --filter=@workspace/database",
+    "db:validate": "turbo run db:validate --filter=@workspace/database"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0"
+  }
+}
