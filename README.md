@@ -1,6 +1,6 @@
 <div align="center">
 
-# Lovable
+# ♡Lovable
 
 ### Type a prompt. Get a React app.
 
@@ -33,17 +33,58 @@ A learning project that builds a [Lovable](https://lovable.dev)-style **prompt-t
 
 This is the design the project is being built towards. The numbers show the order of steps. The numbers show the order of steps. Dotted lines are **not built yet**.
 
-<p align="center">
-  <img src="docs/architecture.png" alt="Architecture diagram" width="520">
-</p>
+```mermaid
+flowchart TB
+    U([User])
+    B["HTTP Backend<br/>POST /prompt"]
+    DB[("PostgreSQL")]
+
+    subgraph RUNNER["Agent Runner"]
+        O["Orchestrator<br/>port 3001"]
+        W["Worker nodes<br/>AI agent"]
+    end
+
+    S["E2B Cloud<br/>React sandbox"]
+
+    U -->|"1. send prompt"| B
+    B <-->|"2. save project"| DB
+    B -->|"3. create sandbox"| S
+    B -->|"4. push message"| O
+    O <-->|"5. choose worker"| DB
+    O -->|"6. forward prompt"| W
+    W -.->|"7. write code"| S
+    P([Live preview])
+    S -.->|"8. show app"| P
+```
 
 ---
 
 ## ↳ What happens to a prompt
 
-<p align="center">
-  <img src="docs/request-flow.png" alt="Request flow diagram" width="850">
-</p>
+```mermaid
+sequenceDiagram
+    actor User
+    participant Backend
+    participant DB as Database
+    participant E2B
+    participant Orchestrator
+    participant Worker as Worker (planned)
+
+    User->>Backend: POST /prompt
+    Backend->>DB: Find the project (create if new)
+    opt No sandbox yet
+        Backend->>E2B: Create sandbox
+        E2B-->>Backend: sandboxId
+        Backend->>DB: Save sandboxId
+    end
+    Backend->>Orchestrator: POST /message/push
+    Orchestrator->>DB: Does this project have a worker?
+    alt Yes
+        Orchestrator->>Worker: Forward the prompt
+    else No
+        Orchestrator->>DB: Pick the lowest-CPU node and save it
+    end
+```
 
 ---
 
@@ -83,9 +124,34 @@ import { prisma } from "@workspace/database";
 
 ## ⛁ Database
 
-<p align="center">
-  <img src="docs/database.png" alt="Database diagram" width="520">
-</p>
+```mermaid
+erDiagram
+    Project ||--o{ Message : has
+    WorkerNode |o..o{ Project : "assigned to"
+
+    Project {
+        string id PK
+        string title
+        string initialPrompt
+        string activeSandboxId "optional"
+        string aliveAgentNodeId "optional"
+        datetime createdAt
+    }
+    Message {
+        string id PK
+        string projectId FK
+        json contents
+        datetime timestamp
+        enum role "user or assistant"
+        enum type "user, assistant, tool_request, tool_response, thinking"
+    }
+    WorkerNode {
+        string id PK
+        string ip
+        int cpu
+        int ram
+    }
+```
 
 | Table | What it remembers |
 |---|---|
